@@ -2,10 +2,11 @@ import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.image as npimg
 import copy
+import numpy.random as ran
 
 class RubiksCube:
     facesdict = dict([("F",0),("U",1),("D",2),("L",3),("R",4),("B",5)])
-   
+
     def __init__(self,n=3,state = None):
         '''
         Intialises a Rubik's cube object
@@ -16,7 +17,7 @@ class RubiksCube:
         self.n=n
         self.cube_indices = np.arange(6*n**2).reshape((6,n,n))
         self.solved_cube = np.zeros((6,n**2*6),dtype=bool)
-        
+
         for i,row in enumerate(self.solved_cube):
             self.solved_cube[i,i*n**2:(i+1)*n**2] = True
         if state is None:
@@ -27,7 +28,7 @@ class RubiksCube:
         self.z_slice = self.build_z_slice(n)
         self.move_list = []
         self.rots=self.rotations_list()
-        
+
     def rotations_list(self):
         '''
         Creates a list of tuples which represents each possible move
@@ -41,7 +42,7 @@ class RubiksCube:
 
     def build_face_array(self,n):
         '''
-        Creates an array which specifies the index of the fact 
+        Creates an array which specifies the index of the fact
         '''
         face_array = np.zeros((n,3),dtype=int)
         face_array.fill(-1)
@@ -52,7 +53,7 @@ class RubiksCube:
         face_array[0,2] = 0
         face_array[n-1,2] = 5
         return face_array
-    
+
     def build_z_slice(self,n):
         '''
         Builds an array which specifies the indices of elements on each face that rotate when rotating on the z-axis
@@ -65,7 +66,7 @@ class RubiksCube:
             r_row = self.cube_indices[4,:,i]
             z_slice.append(np.array([u_row,l_row,d_row,r_row]))
         return np.array(z_slice)
-    
+
     def cube_colours(self):
         '''
         Maps the boolean cube array onto on array of indices for each colour.
@@ -77,7 +78,7 @@ class RubiksCube:
             colour_map[args] = i
         cube = colour_map.reshape((6,self.n,self.n))
         return cube
-    
+
     def show_layout(self):
         '''
         Shows the layout of the cube
@@ -94,8 +95,8 @@ class RubiksCube:
             plt.title(titles[i-1])
             self.patches.append(patch)
         return fig
-      
-    
+
+
     def _initialize(self,n=None):
         '''
         Initializes a cube.
@@ -107,13 +108,13 @@ class RubiksCube:
             self._cube = self.solved_cube.copy()
             self.random_rotate(n)
             return self._cube
-        
+
     def rotation(self,index):
         '''
         Performs a rotation using the index of the move in the rotation list
         '''
         self.rotate_cube(*self.rots[index])
-        
+
     def rotate_cube(self,row_index,ax_index,direction):
         '''
         Rotates the cube along a specified row and axis index.
@@ -130,9 +131,9 @@ class RubiksCube:
         if rot:
             init = self.cube_indices[face_ix].flatten()
             fin = np.rot90(self.cube_indices[face_ix],direction).flatten()
-            self._cube[:,fin] = self._cube[:,init] 
+            self._cube[:,fin] = self._cube[:,init]
         self.move_list.append((row_index,ax_index,direction))
-            
+
     def reset(self,seed):
         self.move_list = []
         self._cube = self._initialize(seed)
@@ -141,7 +142,7 @@ class RubiksCube:
     def score_similarity(self):
         return np.sum(self._cube.reshape(6,6,self.n**2),axis=2)/self.n**2
 
-        
+
     def random_rotate(self,n=1,seed=None):
         '''
         Rotates the cube randomly. The cube can rotate either 90deg or 180deg
