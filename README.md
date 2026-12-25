@@ -32,9 +32,11 @@ cargo run --release --example stats -- 5 20   # size, number of cubes
 
 ## Deploy
 
-`dist/` works on any static host, at the root of a domain or in a subfolder. For GitHub
-Pages, set Settings → Pages → Source to "GitHub Actions" and run the "Deploy web app"
-workflow by hand. It never runs by itself.
+Every push to `master` runs the tests, builds the app and publishes it to GitHub Pages
+(`.github/workflows/deploy.yml`). This needs Settings → Pages → Source set to "GitHub
+Actions" once. The workflow can also be run by hand from the Actions tab.
+
+`dist/` works on any other static host too, at the root of a domain or in a subfolder.
 
 ## Layout
 
