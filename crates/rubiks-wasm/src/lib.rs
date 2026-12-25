@@ -2,7 +2,9 @@
 //! sticker colours (0..=5 for U R F D L B, 6 for blank), so the page never has to know
 //! how a turn works.
 
-use rubiks_core::{facelet_position, parse_moves, Cube, Move, SolveError};
+use rubiks_core::{
+    facelet_position, parse_moves, Cube, CubeTextError, Move, SolveError, SUPPORTED_SIZES,
+};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
@@ -95,7 +97,7 @@ fn cube(n: usize, stickers: Vec<u8>) -> Result<Cube, Problem> {
 /// Cube sizes that can be solved.
 #[wasm_bindgen(js_name = supportedSizes)]
 pub fn supported_sizes() -> Vec<usize> {
-    rubiks_core::SUPPORTED_SIZES.to_vec()
+    SUPPORTED_SIZES.to_vec()
 }
 
 #[wasm_bindgen]
@@ -140,6 +142,23 @@ pub fn apply(n: usize, stickers: Vec<u8>, moves: &str) -> Result<Vec<u8>, JsValu
 #[wasm_bindgen]
 pub fn scramble(n: usize, seed: u32) -> String {
     rubiks_core::format_moves(n, &rubiks_core::scramble(n, seed.into()))
+}
+
+/// A cube as text: one letter per sticker, with faces in the order U R F D L B.
+#[wasm_bindgen(js_name = formatCube)]
+pub fn format_cube(n: usize, stickers: Vec<u8>) -> Result<String, JsValue> {
+    Ok(cube(n, stickers)?.to_string())
+}
+
+/// The stickers of a cube written as text, which may be any size that can be solved.
+#[wasm_bindgen(js_name = parseCube)]
+pub fn parse_cube(text: &str) -> Result<Vec<u8>, JsValue> {
+    let cube: Cube = text.parse().map_err(Problem::new)?;
+    let stickers = cube.stickers();
+    if !SUPPORTED_SIZES.contains(&cube.size()) {
+        return Err(Problem::new(CubeTextError::Length(stickers.len())).into());
+    }
+    Ok(stickers.to_vec())
 }
 
 /// Build the solver's tables ahead of the first solve.

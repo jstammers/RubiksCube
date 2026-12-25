@@ -1,5 +1,8 @@
 use crate::geometry::turn_permutation;
 use crate::moves::{parse_moves, Move, ParseError};
+use crate::solver::SUPPORTED_SIZES;
+use std::fmt::{self, Write};
+use std::str::FromStr;
 
 /// Marks a sticker that has not been given a colour yet.
 pub const BLANK: u8 = 6;
@@ -88,6 +91,80 @@ impl Cube {
     }
 }
 
+/// One letter per sticker, naming the face each colour belongs on, or a dot for blank.
+/// Faces come in the order U R F D L B and are read row by row, which is the format most
+/// other cube programs use.
+impl fmt::Display for Cube {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.stickers
+            .iter()
+            .try_for_each(|&c| f.write_char(b"URFDLB."[c as usize] as char))
+    }
+}
+
+/// Reads what [`Display`](fmt::Display) writes, for any size of cube. Colour initials
+/// (W R G Y O B) work as well as face letters, in either case, and spaces, line breaks
+/// and common punctuation between stickers are ignored.
+impl FromStr for Cube {
+    type Err = CubeTextError;
+
+    fn from_str(text: &str) -> Result<Cube, CubeTextError> {
+        let stickers = text
+            .chars()
+            .filter(|c| !c.is_whitespace() && !",;/|\"'[]".contains(*c))
+            .map(|c| match c.to_ascii_uppercase() {
+                'U' | 'W' => Ok(0),
+                'R' => Ok(1),
+                'F' | 'G' => Ok(2),
+                'D' | 'Y' => Ok(3),
+                'L' | 'O' => Ok(4),
+                'B' => Ok(5),
+                '.' | '-' | '_' | '?' => Ok(BLANK),
+                _ => Err(CubeTextError::Symbol(c)),
+            })
+            .collect::<Result<Vec<u8>, _>>()?;
+        let count = stickers.len();
+        (2..=100)
+            .find(|n| 6 * n * n == count)
+            .and_then(|n| Cube::from_stickers(n, stickers))
+            .ok_or(CubeTextError::Length(count))
+    }
+}
+
+/// Why some text is not a cube.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum CubeTextError {
+    /// Not a letter that stands for a sticker.
+    Symbol(char),
+    /// This many stickers do not make a cube.
+    Length(usize),
+}
+
+impl fmt::Display for CubeTextError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            CubeTextError::Symbol(c) => write!(
+                f,
+                "\u{201c}{c}\u{201d} is not a sticker. Use U R F D L B or W R G Y O B, and a \
+                 dot for blank."
+            ),
+            CubeTextError::Length(count) => {
+                let sizes: Vec<String> = SUPPORTED_SIZES
+                    .iter()
+                    .map(|n| format!("{} for {n}\u{d7}{n}", 6 * n * n))
+                    .collect();
+                write!(
+                    f,
+                    "The text has {count} stickers. It should have {}.",
+                    sizes.join(", ")
+                )
+            }
+        }
+    }
+}
+
+impl std::error::Error for CubeTextError {}
+
 /// The 24 ways of holding a cube, as "colour seen on each face" arrays.
 pub(crate) fn orientations() -> Vec<[u8; 6]> {
     let mut found = Vec::with_capacity(24);
@@ -132,14 +209,45 @@ mod tests {
         // R brings the front column to the top, as in Kociemba's facelet strings.
         let mut cube = Cube::solved(3);
         cube.apply_str("R").unwrap();
-        let text: String = cube
-            .stickers()
-            .iter()
-            .map(|&c| "URFDLB".as_bytes()[c as usize] as char)
-            .collect();
         assert_eq!(
-            text,
+            cube.to_string(),
             "UUFUUFUUFRRRRRRRRRFFDFFDFFDDDBDDBDDBLLLLLLLLLUBBUBBUBB"
+        );
+    }
+
+    #[test]
+    fn text_round_trips() {
+        for n in 2..=7 {
+            let mut cube = Cube::solved(n);
+            cube.apply_all(&crate::scramble(n, 1));
+            cube.stickers[n] = BLANK;
+            assert_eq!(cube.to_string().parse(), Ok(cube));
+        }
+    }
+
+    #[test]
+    fn text_may_use_colours_and_spacing() {
+        let mut cube = Cube::solved(2);
+        cube.apply_str("R").unwrap();
+        for text in [
+            "UFUF RRRR FDFD DBDB LLLL UBUB",
+            "wgwg\nrrrr\ngygy\nybyb\noooo\nwbwb\n",
+            "[\"WGWG\", \"RRRR\", \"GYGY\", \"YBYB\", \"OOOO\", \"WBWB\"]",
+        ] {
+            assert_eq!(text.parse(), Ok(cube.clone()), "{text}");
+        }
+    }
+
+    #[test]
+    fn explains_text_that_is_not_a_cube() {
+        let parse = |text: &str| text.parse::<Cube>().unwrap_err();
+        assert_eq!(parse("UUUQ"), CubeTextError::Symbol('Q'));
+        assert_eq!(parse(""), CubeTextError::Length(0));
+        assert_eq!(parse("URFDLB"), CubeTextError::Length(6));
+        assert_eq!(
+            parse(&"U".repeat(53)).to_string(),
+            "The text has 53 stickers. It should have 24 for 2\u{d7}2, 54 for 3\u{d7}3, \
+             96 for 4\u{d7}4, 150 for 5\u{d7}5."
         );
     }
 

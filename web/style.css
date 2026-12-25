@@ -20,7 +20,7 @@ body {
   margin: 0;
   min-height: 100dvh;
   display: grid;
-  grid-template: "head panel" auto "stage panel" minmax(0, 1fr) / minmax(0, 1fr) 25rem;
+  grid-template: "head panel" auto "stage panel" minmax(0, 1fr) "turns panel" auto / minmax(0, 1fr) 25rem;
   background: var(--ground);
   color: var(--ink);
   font: 1rem/1.45 system-ui, sans-serif;
@@ -32,8 +32,8 @@ h1 { font-size: 1.35rem; }
 h2 { font-size: 1.2rem; }
 
 /* Buttons and inputs */
-button, input, select { font: inherit; color: inherit; }
-button, select, input:not([type="range"], [type="radio"]) {
+button, input, select, textarea { font: inherit; color: inherit; }
+button, select, textarea, input:not([type="range"], [type="radio"]) {
   min-height: 2.5rem;
   padding: 0 0.9rem;
   border: 1px solid var(--line);
@@ -49,19 +49,35 @@ button:disabled { opacity: 0.5; cursor: default; }
 :focus-visible { outline: 3px solid #1f5fd6; outline-offset: 2px; }
 @media (prefers-color-scheme: dark) { :focus-visible { outline-color: #7eabff; } }
 
-.sizes { display: flex; border: 1px solid var(--line); border-radius: 0.7rem; margin: 0; padding: 0.2rem; background: var(--panel); }
-.sizes label { position: relative; }
-.sizes input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.sizes span { display: block; padding: 0.3rem 0.8rem; border-radius: 0.5rem; font-family: var(--round); font-weight: 650; }
-.sizes input:checked + span { background: var(--ink); color: var(--panel); }
-.sizes input:focus-visible + span { outline: 3px solid #1f5fd6; outline-offset: 2px; }
+.segments { display: flex; border: 1px solid var(--line); border-radius: 0.7rem; margin: 0; padding: 0.2rem; background: var(--panel); }
+.segments label { position: relative; }
+.segments input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.segments span { display: block; padding: 0.3rem 0.8rem; border-radius: 0.5rem; font-family: var(--round); font-weight: 650; }
+.segments input:checked + span { background: var(--ink); color: var(--panel); }
+.segments input:focus-visible + span { outline: 3px solid #1f5fd6; outline-offset: 2px; }
 
 /* The cube */
 .stage { grid-area: stage; position: relative; min-height: 0; }
-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+canvas { position: absolute; inset: 0; width: 100%; height: calc(100% - 2.75rem); touch-action: none; cursor: grab; }
 canvas:active { cursor: grabbing; }
-.hint { position: absolute; left: 1.5rem; bottom: 1.25rem; margin: 0; color: var(--muted); font-size: 0.9rem; pointer-events: none; }
-.recentre { position: absolute; right: 1rem; bottom: 0.75rem; }
+.hint { position: absolute; left: 1.5rem; bottom: 1.1rem; margin: 0; color: var(--muted); font-size: 0.9rem; pointer-events: none; }
+.recentre { position: absolute; right: 1rem; bottom: 0.6rem; }
+
+/* Turning it */
+.turns { grid-area: turns; justify-self: center; width: 100%; max-width: 30rem; padding: 0 1rem 1.25rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+.turns .segments label { flex: auto; }
+.turns .segments span { padding-inline: 0.4rem; text-align: center; font-size: 0.95rem; white-space: nowrap; }
+.pad { display: grid; grid-template-rows: repeat(3, auto); grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 0.3rem; }
+.pad button { padding: 0; font: 600 1rem var(--mono); }
+.pad button span { margin-left: 0.3em; color: var(--muted); }
+.pad-name { text-align: center; color: var(--muted); font-size: 0.8rem; }
+.typed .status { min-height: 0; }
+@media (min-width: 72rem) {
+  .turns { max-width: 50rem; grid-template: "layers pad" auto "typed pad" 1fr / minmax(0, 20rem) minmax(0, 1fr); column-gap: 1.5rem; }
+  .turns .segments { grid-area: layers; }
+  .pad { grid-area: pad; }
+  .typed { grid-area: typed; }
+}
 
 /* The panel */
 .panel { grid-area: panel; background: var(--panel); border-left: 1px solid var(--line); padding: 1.5rem; max-height: 100dvh; overflow-y: auto; }
@@ -71,6 +87,11 @@ canvas:active { cursor: grabbing; }
 #moves { flex: 1; min-width: 0; font-family: var(--mono); font-size: 0.9rem; }
 #moves-form button { flex: none; }
 #moves::placeholder { color: var(--muted); }
+#text-form { display: grid; gap: 0.35rem; }
+#text-form label { font-weight: 550; }
+#cube-text { flex: 1; min-width: 0; padding: 0.5rem 0.6rem; resize: none; word-break: break-all; font: 0.8rem/1.4 var(--mono); }
+#text-form button { flex: none; }
+.help { margin: 0; color: var(--muted); font-size: 0.8rem; line-height: 1.35; }
 #solve { min-height: 3rem; font-size: 1.05rem; }
 .status { margin: 0; min-height: 1.45em; color: var(--muted); }
 .status.alarm { color: var(--alarm); }
@@ -116,11 +137,10 @@ canvas:active { cursor: grabbing; }
 #stages [aria-current] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
 
 @media (max-width: 52rem) {
-  body { grid-template: "head" auto "stage" min(46dvh, 24rem) "panel" auto / minmax(0, 1fr); }
+  body { grid-template: "head" auto "stage" min(46dvh, 24rem) "turns" auto "panel" auto / minmax(0, 1fr); }
   .head { padding: 0.75rem 1rem 0; justify-content: space-between; gap: 0.5rem; }
   h1 { font-size: 1.15rem; }
-  .sizes span { padding: 0.25rem 0.55rem; }
-  canvas { height: calc(100% - 2.75rem); }
+  .segments span { padding: 0.25rem 0.55rem; }
   .hint { left: 1rem; bottom: 0.7rem; right: 7rem; font-size: 0.8rem; }
   .recentre { bottom: 0.1rem; right: 0.25rem; }
   #solution { max-height: none; }

@@ -19,9 +19,19 @@ function make(tag, { attrs = {}, ...properties } = {}, ...children) {
   return element;
 }
 
+/** A row of choices where one is always picked, for `options` of [value, label]. */
+function segments(name, options, chosen, onPick) {
+  return options.map(([value, label]) => {
+    const input = make("input", { type: "radio", name, value, checked: value === chosen });
+    input.onchange = () => onPick(value, input);
+    return make("label", {}, input, make("span", { textContent: label }));
+  });
+}
+
 let size = 3;
 let stickers; // what has been set up
 let brush = 0;
+let layer = 1; // what the turn buttons turn: a layer counted from the outside, or 0 for all
 let netButtons = []; // by sticker
 let solution = null; // { moves, states, chips, position }
 let view = null;
@@ -57,9 +67,12 @@ function statesAfter(start, moves) {
 // ---------------------------------------------------------------------------
 // Setting up
 
-function say(message, alarm = false) {
-  $("status").textContent = message;
-  $("status").classList.toggle("alarm", alarm);
+/** Show a message, either under the Solve button or under the turn buttons. */
+function say(message, { alarm = false, at = "status" } = {}) {
+  for (const id of ["status", "turn-status"]) {
+    $(id).textContent = id === at ? message : "";
+    $(id).classList.toggle("alarm", alarm);
+  }
 }
 
 function setStickers(next, { marked = [], animated = false } = {}) {
@@ -67,6 +80,7 @@ function setStickers(next, { marked = [], animated = false } = {}) {
   if (!animated) show(stickers, marked);
   refreshNet(marked);
   refreshPalette();
+  $("cube-text").value = cubes.formatCube(size, stickers);
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ size, stickers: [...stickers] }));
   } catch {
@@ -189,18 +203,79 @@ function clearCube() {
   say(size % 2 ? "Hold your cube to match the centres, then fill in the rest." : "Hold your cube any way you like and fill it in.");
 }
 
-function turnBy(text) {
+/** Turn the cube, or some other cube that then takes its place. */
+function turnBy(text, start = stickers) {
   const moves = cubes.parseMoves(size, text);
+  say("");
   if (!moves.length) return;
-  const states = statesAfter(stickers, moves);
+  const states = statesAfter(start, moves);
+  show(start); // in case the last turn is still going
   setStickers(states.at(-1), { animated: true });
   animate(moves, states, Math.max(35, Math.min(200, 1500 / moves.length)));
+}
+
+function randomise() {
+  const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+  // Start from a solved cube, so the result can be solved whatever was there before.
+  turnBy(cubes.scramble(size, seed), cubes.solved(size));
+}
+
+function loadText(text) {
+  const next = cubes.parseCube(text);
+  const n = Math.sqrt(next.length / 6);
+  if (n === size) {
+    setStickers(next);
+  } else {
+    document.querySelector(`#sizes [value="${n}"]`).checked = true;
+    chooseSize(n, next);
+  }
+  say(`Loaded a ${n}×${n} cube.`);
+}
+
+function buildLayers() {
+  const middle = (size + 1) / 2;
+  const names = ["", "Outer", "2nd", "3rd"];
+  const options = [];
+  for (let i = 1; i <= middle; i++) options.push([i, i > 1 && i === middle ? "Middle" : (names[i] ?? `${i}th`)]);
+  layer = 1;
+  $("layers").replaceChildren(
+    $("layers").querySelector("legend"),
+    ...segments("layer", [...options, [0, "Whole cube"]], layer, (next) => {
+      layer = next;
+      buildPad();
+    }),
+  );
+  buildPad();
+}
+
+/** A column for each face, with a button for each way to turn it. */
+function buildPad() {
+  $("pad").replaceChildren(
+    ...FACE_NAMES.flatMap((name, face) => {
+      const letter = "URFDLB"[face];
+      const text = layer ? `${layer}${letter}` : `${size}${letter}w`;
+      const buttons = [["", "↻"], ["'", "↺"]].map(([way, arrow]) => {
+        const [move] = cubes.parseMoves(size, text + way);
+        const button = make(
+          "button",
+          { type: "button", title: move.description, attrs: { "aria-label": move.description } },
+          pretty(move),
+          make("span", { textContent: arrow }),
+        );
+        button.onclick = () => turnBy(move.notation);
+        return button;
+      });
+      return [make("span", { className: "pad-name", textContent: name, attrs: { "aria-hidden": true } }), ...buttons];
+    }),
+  );
 }
 
 function chooseSize(next, saved) {
   size = next;
   view?.setLayout(size, cubes.layout(size));
   buildNet();
+  buildLayers();
+  $("cube-text").rows = Math.ceil((6 * size * size) / 32);
   setStickers(saved ?? cubes.solved(size));
   say("");
   worker.postMessage({ size });
@@ -226,7 +301,7 @@ function solve() {
     if (stickers !== asked || size !== askedSize) return;
     if (data.problem) {
       setStickers(stickers, { marked: data.problem.stickers });
-      say(data.problem.message, true);
+      say(data.problem.message, { alarm: true });
     } else if (!data.solution.stages.length) {
       say("This cube is already solved.");
     } else {
@@ -235,7 +310,7 @@ function solve() {
   };
   worker.onerror = () => {
     readyToSolve();
-    say("The solver could not start. Try reloading the page.", true);
+    say("The solver could not start. Try reloading the page.", { alarm: true });
   };
 }
 
@@ -270,7 +345,7 @@ function openSolution({ stages }) {
       : "Hold the cube the way you set it up, with the same side on top and facing you.") +
     " Keep it that way up. Clockwise is as seen when looking at the side you turn.";
   $("scrub").max = moves.length;
-  $("setup").hidden = true;
+  $("setup").hidden = $("turns").hidden = true;
   $("solution").hidden = false;
   $("hint").textContent = "Drag to look around.";
   $("solution-title").focus();
@@ -280,7 +355,7 @@ function openSolution({ stages }) {
 
 function closeSolution() {
   solution = null;
-  $("setup").hidden = false;
+  $("setup").hidden = $("turns").hidden = false;
   $("solution").hidden = true;
   $("hint").textContent = "Drag to look around, tap to paint.";
   $("play").textContent = "Play";
@@ -369,21 +444,31 @@ function listen() {
     setStickers(cubes.solved(size));
     say("");
   };
-  $("scramble").onclick = () => {
-    const text = cubes.scramble(size, crypto.getRandomValues(new Uint32Array(1))[0]);
-    turnBy(text);
-    say("");
-  };
+  $("randomise").onclick = randomise;
   $("moves-form").onsubmit = (event) => {
     event.preventDefault();
     try {
       turnBy($("moves").value);
       $("moves").select();
-      say("");
     } catch (problem) {
-      say(problem.message, true);
+      say(problem.message, { alarm: true, at: "turn-status" });
     }
   };
+  $("text-form").onsubmit = (event) => {
+    event.preventDefault();
+    try {
+      loadText($("cube-text").value);
+    } catch (problem) {
+      say(problem.message, { alarm: true });
+    }
+  };
+  $("cube-text").onkeydown = (event) => {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    $("text-form").requestSubmit();
+  };
+  // Pasting over the whole text, or copying it, is the usual thing to do.
+  $("cube-text").onfocus = () => setTimeout(() => $("cube-text").select());
   $("solve").onclick = solve;
   $("edit").onclick = closeSolution;
   $("recentre").onclick = () => view?.resetAngle();
@@ -428,7 +513,7 @@ function listen() {
   });
 
   addEventListener("keydown", (event) => {
-    if (event.metaKey || event.ctrlKey || event.altKey || event.target.matches("input, select")) return;
+    if (event.metaKey || event.ctrlKey || event.altKey || event.target.matches("input, select, textarea")) return;
     if (!solution && /^[0-6]$/.test(event.key)) {
       chooseBrush(event.key === "0" ? BLANK : Number(event.key) - 1);
     } else if (solution && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
@@ -466,15 +551,12 @@ async function start() {
     $("hint").textContent = error.message;
   }
   const saved = recall(sizes);
+  const options = sizes.map((n) => [n, `${n}×${n}`]);
   $("sizes").append(
-    ...sizes.map((n) => {
-      const input = make("input", { type: "radio", name: "size", checked: n === saved.size });
-      input.onchange = () => {
-        if (solution) closeSolution();
-        input.focus();
-        chooseSize(n);
-      };
-      return make("label", {}, input, make("span", { textContent: `${n}×${n}` }));
+    ...segments("size", options, saved.size, (n, input) => {
+      if (solution) closeSolution();
+      input.focus();
+      chooseSize(n);
     }),
   );
   buildPalette();
@@ -485,5 +567,5 @@ async function start() {
 
 start().catch((error) => {
   console.error(error);
-  say("Something went wrong while loading. Try reloading the page.", true);
+  say("Something went wrong while loading. Try reloading the page.", { alarm: true });
 });

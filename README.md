@@ -4,6 +4,19 @@ Paint a scrambled 2×2×2, 3×3×3, 4×4×4 or 5×5×5 Rubik's cube in the brows
 through the turns that solve it. The solver is written in Rust and runs in the page as
 WebAssembly, so the app is a folder of static files with no server behind it.
 
+There are four ways to set up a cube:
+
+- **Paint** stickers on the 3D cube or the flat net.
+- **Turn** any layer, or the whole cube, with the buttons or by typing moves such as
+  `R U2 Fw' x`.
+- **Randomise** it. The result can always be solved.
+- **Load** it from text, such as `UUFUUFUUFRRRRRRRRRFFDFFDFFDDDBDDBDDBLLLLLLLLLUBBUBBUBB`
+  for a 3×3×3 with the right side turned once. That is one letter per sticker for the top,
+  right, front, bottom, left and back faces, each read row by row as in the net. Use face
+  letters (`U R F D L B`) or colours (`W R G Y O B`), and a dot for a blank sticker. Spaces
+  and line breaks are ignored, and the length says which size it is. The box always shows
+  the current cube, so it can be copied too.
+
 | Size | Method | Average turns | Typical time in the browser |
 | --- | --- | --- | --- |
 | 2×2×2 | Full distance table, always optimal | 7 (never over 11) | instant |

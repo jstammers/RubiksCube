@@ -14,7 +14,7 @@
 <body>
 <header class="head">
   <h1>Cube solver</h1>
-  <fieldset class="sizes" id="sizes">
+  <fieldset class="segments" id="sizes">
     <legend class="sr-only">Cube size</legend>
   </fieldset>
 </header>
@@ -23,6 +23,22 @@
   <canvas id="view" role="img" aria-label="3D view of the cube"></canvas>
   <p class="hint" id="hint">Drag to look around, tap to paint.</p>
   <button class="quiet recentre" id="recentre" type="button">Front view</button>
+</section>
+
+<section class="turns" id="turns" aria-labelledby="turns-title">
+  <h2 class="sr-only" id="turns-title">Turn the cube</h2>
+  <fieldset class="segments" id="layers">
+    <legend class="sr-only">What to turn</legend>
+  </fieldset>
+  <div class="pad" id="pad"></div>
+  <div class="typed">
+    <form class="row" id="moves-form">
+      <label class="sr-only" for="moves">Turns to apply</label>
+      <input id="moves" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Or type turns: R U R' U'">
+      <button>Turn</button>
+    </form>
+    <p class="status" id="turn-status" role="status"></p>
+  </div>
 </section>
 
 <main class="panel">
@@ -35,12 +51,15 @@
     <div class="row">
       <button type="button" id="clear">Clear</button>
       <button type="button" id="reset">Solved</button>
-      <button type="button" id="scramble">Scramble</button>
+      <button type="button" id="randomise">Randomise</button>
     </div>
-    <form class="row" id="moves-form">
-      <label class="sr-only" for="moves">Turns to apply</label>
-      <input id="moves" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Or type turns: R U R' U'">
-      <button>Turn</button>
+    <form id="text-form">
+      <label for="cube-text">Cube as text</label>
+      <div class="row">
+        <textarea id="cube-text" aria-describedby="text-help" autocomplete="off" autocapitalize="characters" spellcheck="false"></textarea>
+        <button>Load</button>
+      </div>
+      <p class="help" id="text-help">Top, right, front, bottom, left, back, each read row by row as laid out above. Letters are U R F D L B or W R G Y O B, with a dot for blank.</p>
     </form>
     <button type="button" class="primary" id="solve" disabled>Loading…</button>
     <p class="status" id="status" role="status"></p>

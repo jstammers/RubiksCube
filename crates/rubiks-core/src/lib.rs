@@ -23,7 +23,7 @@ mod scramble;
 pub mod solver;
 mod validate;
 
-pub use cube::{Cube, BLANK};
+pub use cube::{Cube, CubeTextError, BLANK};
 pub use geometry::{facelet_position, Axis, Face, FACES};
 pub use moves::{format_moves, parse_moves, Move, ParseError};
 pub use scramble::scramble;
