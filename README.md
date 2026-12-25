@@ -45,7 +45,7 @@ cargo run --release --example stats -- 5 20   # size, number of cubes
 
 ## Deploy
 
-Every push to `master` runs the tests, builds the app and publishes it to GitHub Pages
+Every push to `main` runs the tests, builds the app and publishes it to GitHub Pages
 (`.github/workflows/deploy.yml`). This needs Settings → Pages → Source set to "GitHub
 Actions" once. The workflow can also be run by hand from the Actions tab.
 

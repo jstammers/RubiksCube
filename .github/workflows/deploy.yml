@@ -1,9 +1,9 @@
 name: Deploy to GitHub Pages
 
-# Every push to master, or by hand from the Actions tab.
+# Every push to main, or by hand from the Actions tab.
 on:
   push:
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
