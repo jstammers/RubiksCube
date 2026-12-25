@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cube solver</title>
+<meta name="description" content="Paint your scrambled 2×2, 3×3, 4×4 or 5×5 cube and get the turns that solve it.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="pkg/rubiks_wasm.js">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<header class="head">
+  <h1>Cube solver</h1>
+  <fieldset class="sizes" id="sizes">
+    <legend class="sr-only">Cube size</legend>
+  </fieldset>
+</header>
+
+<section class="stage" aria-label="Cube">
+  <canvas id="view" role="img" aria-label="3D view of the cube"></canvas>
+  <p class="hint" id="hint">Drag to look around, tap to paint.</p>
+  <button class="quiet recentre" id="recentre" type="button">Front view</button>
+</section>
+
+<main class="panel">
+  <noscript><p>This page needs JavaScript and WebAssembly.</p></noscript>
+
+  <section id="setup" aria-labelledby="setup-title">
+    <h2 id="setup-title">Set up your cube</h2>
+    <div class="palette" id="palette" role="radiogroup" aria-label="Paint colour"></div>
+    <div class="net" id="net" role="group" aria-label="Unfolded cube"></div>
+    <div class="row">
+      <button type="button" id="clear">Clear</button>
+      <button type="button" id="reset">Solved</button>
+      <button type="button" id="scramble">Scramble</button>
+    </div>
+    <form class="row" id="moves-form">
+      <label class="sr-only" for="moves">Turns to apply</label>
+      <input id="moves" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Or type turns: R U R' U'">
+      <button>Turn</button>
+    </form>
+    <button type="button" class="primary" id="solve" disabled>Loading…</button>
+    <p class="status" id="status" role="status"></p>
+  </section>
+
+  <section id="solution" aria-labelledby="solution-title" hidden>
+    <div class="solution-head">
+      <h2 id="solution-title" tabindex="-1"></h2>
+      <button type="button" class="quiet" id="edit">Edit cube</button>
+    </div>
+    <p class="hold" id="hold"></p>
+    <div class="step">
+      <output class="step-move" id="step-move"></output>
+      <p class="step-words" id="step-words" aria-live="polite"></p>
+    </div>
+    <input type="range" id="scrub" min="0" value="0" aria-label="Position in the solution">
+    <div class="row controls">
+      <button type="button" id="first" aria-label="Back to the start">⏮&#xFE0E;</button>
+      <button type="button" id="back" aria-label="Previous turn">◀&#xFE0E;</button>
+      <button type="button" class="primary" id="play">Play</button>
+      <button type="button" id="next" aria-label="Next turn">▶&#xFE0E;</button>
+      <button type="button" id="last" aria-label="Skip to the end">⏭&#xFE0E;</button>
+      <label class="speed">Speed
+        <select id="speed">
+          <option value="0.5">½×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </label>
+    </div>
+    <div id="stages"></div>
+  </section>
+</main>
+</body>
+</html>

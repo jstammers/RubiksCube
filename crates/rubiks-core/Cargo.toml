@@ -1,0 +1,9 @@
+[package]
+name = "rubiks-core"
+description = "NxN Rubik's cube model, validation and solvers"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]

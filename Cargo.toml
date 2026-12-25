@@ -1,0 +1,20 @@
+[workspace]
+resolver = "2"
+members = ["crates/rubiks-core", "crates/rubiks-wasm"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["Jimmy Stammers"]
+repository = "https://github.com/jstammers/RubiksCube"
+
+# Solving is table generation plus search, so tests are painfully slow without
+# optimisation.
+[profile.dev]
+opt-level = 2
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

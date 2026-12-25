@@ -1,5 +1,16 @@
+/target/
+/dist/
+
+.DS_Store
 *.pyc
-*/__pycache__/*
-*/ipynb_checkpoints/*
-data/*
-results/*
+__pycache__/
+.ipynb_checkpoints/
+/.idea/
+
+# Large or generated files from the old prototype
+/legacy/Data/
+/legacy/results/
+/legacy/src/*.egg-info/
+
+# Editor backups
+*~

@@ -1,0 +1,54 @@
+# Cube solver
+
+Paint a scrambled 2×2×2, 3×3×3, 4×4×4 or 5×5×5 Rubik's cube in the browser and step
+through the turns that solve it. The solver is written in Rust and runs in the page as
+WebAssembly, so the app is a folder of static files with no server behind it.
+
+| Size | Method | Average turns | Typical time in the browser |
+| --- | --- | --- | --- |
+| 2×2×2 | Full distance table, always optimal | 7 (never over 11) | instant |
+| 3×3×3 | Kociemba's two-phase algorithm | 20 | 25 ms |
+| 4×4×4 | Reduction to 3×3×3 | 61 | 70 ms |
+| 5×5×5 | Reduction to 3×3×3 | 95 | 0.2 s, occasionally over 1 s |
+
+Averages are over random scrambles. The first solve of each size also builds lookup
+tables, which takes up to a second and happens in the background.
+
+## Build and run
+
+You need [rustup](https://rustup.rs) and `wasm-pack` (`cargo install wasm-pack`).
+
+```sh
+./scripts/build-web.sh
+python3 -m http.server --directory dist
+```
+
+Then open <http://localhost:8000>. To run the tests, and to measure the solver:
+
+```sh
+cargo test
+cargo run --release --example stats -- 5 20   # size, number of cubes
+```
+
+## Deploy
+
+`dist/` works on any static host, at the root of a domain or in a subfolder. For GitHub
+Pages, set Settings → Pages → Source to "GitHub Actions" and run the "Deploy web app"
+workflow by hand. It never runs by itself.
+
+## Layout
+
+- `crates/rubiks-core`: the cube model, notation, validation and solvers. No dependencies.
+- `crates/rubiks-wasm`: a thin JavaScript binding.
+- `web`: the page. `cube-view.js` draws the cube, `solver-worker.js` runs the solver off
+  the main thread, and `main.js` is everything else. There is no bundler.
+- `legacy`: the original Python and C++ experiments, kept for reference and not used.
+
+### Supporting another size
+
+Turns are worked out from 3D geometry, so the cube model, notation, validation and page
+already handle any size. A new size needs something that implements the `Solver` trait,
+added to `SOLVERS` and `SUPPORTED_SIZES` in
+[`solver/mod.rs`](crates/rubiks-core/src/solver/mod.rs); the page picks it up from there.
+Extending the reduction solver to 6×6×6 means handling two sets of wings and four kinds of
+centre piece, where it now assumes one and at most two.

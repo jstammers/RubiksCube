@@ -1,0 +1,15 @@
+Corners:
+  Each corner is represented as an unsigned char (8 bits). There are 8
+  corners, so the position of the i-th cube is stored in the lowest 3 bits of
+  a char. The next two are used for its orientation. 0 indicates no twist, 1 a
+  clockwise twist and 2 an anti clockwise twist.
+
+Edges:
+  These have 12 slots and two orientations - 24 in total. The low bit
+  indicates if the edge is flipped. The next four bits indicate the slot that
+  edge i is in.
+
+Moves:
+  We need to define the action of a move on the orientations of each cubie.
+  There are 18 moves in total.
+  A move can only map corners to corners and edges to edges.
